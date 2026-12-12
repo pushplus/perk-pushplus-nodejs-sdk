@@ -481,6 +481,10 @@ export interface FriendItem {
   havePhone?: number;
   isFollow?: number;
   remark?: string;
+  /** 好友关系所属的微信服务号 appId；同一好友扫了不同服务号的个人二维码会有多条记录。 */
+  appId?: string;
+  /** 微信服务号名称。 */
+  appName?: string;
   createTime?: string;
 }
 
@@ -494,6 +498,10 @@ export interface FriendBlacklistItem {
   id?: number;
   /** 被拉黑好友 ID。 */
   friendId?: number;
+  /** 在哪个微信服务号下拉黑的，服务号的 appId；早期没记录服务号的数据为空字符串。 */
+  appId?: string;
+  /** 微信服务号名称。 */
+  appName?: string;
   nickName?: string;
   headImgUrl?: string;
   /** 拉黑时间。 */

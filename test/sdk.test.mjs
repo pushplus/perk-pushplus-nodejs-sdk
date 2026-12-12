@@ -506,7 +506,7 @@ test('ExcelApi writeCells 与 saveContent 对象序列化', async () => {
 test('好友与群组订阅人黑名单接口', async () => {
   const { calls, fakeHttp } = openHttp([
     { match: '/api/open/friend/addBlacklist', data: null },
-    { match: '/api/open/friend/blacklistList', data: { pageNum: 1, pageSize: 20, total: 1, pages: 1, list: [{ id: 4, friendId: 1322, nickName: '昵称' }] } },
+    { match: '/api/open/friend/blacklistList', data: { pageNum: 1, pageSize: 20, total: 1, pages: 1, list: [{ id: 4, friendId: 1322, appId: 'wx-own', appName: '自有服务号', nickName: '昵称' }] } },
     { match: '/api/open/friend/removeBlacklist', data: null },
     { match: '/api/open/topicUser/addBlacklist', data: null },
     { match: '/api/open/topicUser/blacklistList', data: { pageNum: 1, list: [{ id: 1, userId: 1322 }] } },
@@ -514,15 +514,23 @@ test('好友与群组订阅人黑名单接口', async () => {
   ]);
   const client = new PushPlusClient({ token: 't', secretKey: 's', httpRequester: fakeHttp });
   await client.friend.addBlacklist(1322);
+  await client.friend.addBlacklist(1322, 'wx-own');
+  await client.friend.addBlacklist(1322, '');
   const friends = await client.friend.blacklistList({ current: 1, pageSize: 20 });
   assert.equal(friends.list[0].friendId, 1322);
+  assert.equal(friends.list[0].appId, 'wx-own');
+  assert.equal(friends.list[0].appName, '自有服务号');
   await client.friend.removeBlacklist(4);
   await client.topicUser.addBlacklist(10);
   const users = await client.topicUser.blacklistList({ current: 1, pageSize: 20, params: { topicId: 100 } });
   assert.equal(users.list[0].id, 1);
   await client.topicUser.removeBlacklist(1);
 
-  assert.ok(calls.some((c) => c.url.includes('/api/open/friend/addBlacklist') && c.url.includes('friendId=1322')));
+  const friendAdds = calls.filter((c) => c.url.includes('/api/open/friend/addBlacklist')).map((c) => c.url);
+  assert.equal(friendAdds.length, 3);
+  assert.ok(friendAdds[0].endsWith('?friendId=1322'), friendAdds[0]);
+  assert.ok(friendAdds[1].endsWith('?friendId=1322&appId=wx-own'), friendAdds[1]);
+  assert.ok(friendAdds[2].endsWith('?friendId=1322&appId='), friendAdds[2]);
   const topicList = calls.find((c) => c.url.includes('/api/open/topicUser/blacklistList'));
   assert.equal(JSON.parse(topicList.body).params.topicId, 100);
 });

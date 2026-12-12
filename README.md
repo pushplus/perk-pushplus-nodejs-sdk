@@ -177,7 +177,8 @@ const topicBlacklist = await client.topicUser.blacklistList({
 // 好友
 const myQr = await client.friend.getQrCode({ content: 'welcome' });
 const friends = await client.friend.list({ current: 1, pageSize: 20 });
-await client.friend.addBlacklist(friends.list[0].friendId);
+// 好友黑名单按微信服务号区分：传同一条记录的 appId 只拉黑这个服务号，不传会拉黑所有服务号
+await client.friend.addBlacklist(friends.list[0].friendId, friends.list[0].appId ?? '');
 const friendBlacklist = await client.friend.blacklistList({ current: 1, pageSize: 20 });
 
 // webhook 渠道

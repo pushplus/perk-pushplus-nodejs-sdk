@@ -48,18 +48,20 @@ export class FriendApi extends OpenAbstractApi {
   /**
    * 5. 将好友加入黑名单。
    *
-   * 加入后将解除双方好友关系，对方无法再添加你。不能将自己加入黑名单，仅可将已有好友加入黑名单。
+   * 传了 appId 只解除双方在该微信服务号下的好友关系，对方无法再通过该服务号添加你，其他服务号下的好友关系不受影响；
+   * 不传 appId 时拉黑该好友在所有服务号下的关系。不能将自己加入黑名单，仅可将已有好友加入黑名单。
    *
    * @param friendId 好友 id（好友列表中的 friendId 字段）
+   * @param appId 微信服务号 appId（好友列表同一条记录的 appId 字段，为空时传空字符串）
    */
-  async addBlacklist(friendId: number): Promise<void> {
+  async addBlacklist(friendId: number, appId?: string): Promise<void> {
     await this.executeOpen<unknown>(
       'POST',
-      this.appendQuery('/api/open/friend/addBlacklist', { friendId }),
+      this.appendQuery('/api/open/friend/addBlacklist', { friendId, appId }),
     );
   }
 
-  /** 6. 好友黑名单列表。 */
+  /** 6. 好友黑名单列表。按微信服务号区分，同一好友在多个服务号下被拉黑时会有多条记录。 */
   blacklistList(query?: PageQuery): Promise<PageResult<FriendBlacklistItem>> {
     return this.executeOpen<PageResult<FriendBlacklistItem>>(
       'POST',
@@ -71,7 +73,7 @@ export class FriendApi extends OpenAbstractApi {
   /**
    * 7. 解除好友黑名单。
    *
-   * 解除后不会自动恢复好友关系，需重新扫码添加。
+   * 只解除该记录对应微信服务号下的拉黑。解除后不会自动恢复好友关系，需重新扫码添加。
    *
    * @param id 黑名单记录 ID（黑名单列表中的 id 字段）
    */
