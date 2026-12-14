@@ -270,7 +270,13 @@ export interface SendCount {
   cpSendCount?: number;
   webhookSendCount?: number;
   mailSendCount?: number;
+  smsSendCount?: number;
+  extensionCount?: number;
+  voiceSendCount?: number;
+  appSendCount?: number;
+  clawBotSendCount?: number;
   qqBotSendCount?: number;
+  cmccSendCount?: number;
 }
 
 export interface UserLimitTime {
@@ -320,11 +326,6 @@ export interface MessageTokenItem {
   token?: string;
 }
 
-export interface MessageTokenOption {
-  id?: number;
-  name?: string;
-}
-
 /* ============================== 开放接口 - topic ============================== */
 
 export interface TopicListQuery {
@@ -348,7 +349,7 @@ export interface TopicAddRequest {
   receiptMessage?: string;
   appId?: string;
   icon?: string;
-  /** 0普通；1积分；2公开。默认 0。 */
+  /** 1积分；2公开；3私密。默认 2。 */
   topicType?: number;
   price?: number | string;
   topicDescribe?: string;
@@ -356,7 +357,7 @@ export interface TopicAddRequest {
 
 export interface TopicEditRequest {
   /** 群组编号，必填。 */
-  topic: number;
+  topicId: number;
   topicCode?: string;
   topicName?: string;
   contact?: string;
@@ -398,7 +399,7 @@ export interface TopicItem {
   nickName?: string;
   createTime?: string;
   topicUserCount?: number;
-  /** 0普通群组；1积分群组；2公开群组。 */
+  /** 1积分群组；2公开群组；3私密群组。 */
   topicType?: number;
   isApproved?: number;
   firstIsApproved?: number;
@@ -685,6 +686,19 @@ export interface MpItem {
   updateTime?: string;
 }
 
+/** 微信公众号渠道详情。 */
+export interface MpDetail extends MpItem {
+  /** 公众号二维码图片地址。 */
+  qrcodeUrl?: string;
+  /** 公众号原始 id。 */
+  userName?: string;
+  /** 是否绑定；1-已绑定。 */
+  isBind?: number;
+  /** 关注文章链接。 */
+  followUrl?: string;
+  createTime?: string;
+}
+
 export interface CpItem {
   id?: number;
   cpName?: string;
@@ -711,6 +725,26 @@ export interface MailDetail {
 
 /* ============================== 开放接口 - setting ============================== */
 
+/** 功能设置。 */
+export interface UserSettings {
+  /** 用户令牌的默认渠道编码，未设置时为 wechat。 */
+  defaultChannel?: Channel | string;
+  defaultChannelTxt?: string;
+  defaultWebhook?: string;
+  /** 系统发送限制（只读）：0 无限制，1 禁止发送，2 限制微信，21 限制单发微信，22 限制群发微信。 */
+  sendLimit?: number;
+  /** 0 接收全部，1 不接收消息。 */
+  recevieLimit?: number;
+  /** 消息打开方式：0 H5，1 小程序。 */
+  sendType?: number;
+  /** 0 禁用发送，1 启用。 */
+  isSend?: number;
+  /** 0 隐藏 IP，1 显示。 */
+  showIp?: number;
+  /** 微信渠道消息转发（按位）：0 关闭，1 浏览器插件，2 App，3 插件+App。 */
+  extension?: number;
+}
+
 export interface UserDefaultDetail {
   id?: number;
   channel?: Channel | string;
@@ -729,6 +763,7 @@ export interface UserDefaultItem {
   name?: string;
 }
 
+/** 修改是整体覆盖：option、pre 不传即清空；tokenId 不传保持原令牌。 */
 export interface UserDefaultSaveRequest {
   /** 默认配置编号（修改时必填）。 */
   id?: number;
@@ -1130,7 +1165,7 @@ export interface ForwardRuleDetail {
   createTime?: string;
 }
 
-/** 新增 / 修改消息规则请求。修改时 `id` 必填，会整体覆盖变量和发送目标。 */
+/** 新增 / 修改消息规则请求。修改时 `id` 必填，整体覆盖：未传的条件、预处理、模板、生效时段、备注、变量、发送目标都会被清空。 */
 export interface ForwardRuleSaveRequest {
   id?: number;
   ruleName: string;

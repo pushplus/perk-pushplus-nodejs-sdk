@@ -39,7 +39,7 @@ export class ForwardRuleApi extends OpenAbstractApi {
     await this.executeOpen<unknown>('POST', '/api/open/forwardRule/add', req);
   }
 
-  /** 修改消息规则；会整体覆盖模板变量和发送目标。 */
+  /** 修改消息规则；整体覆盖，未传的条件、预处理、模板、生效时段、备注、模板变量、发送目标都会被清空，先用 detail 取回完整规则再改。 */
   async edit(req: ForwardRuleSaveRequest): Promise<void> {
     await this.executeOpen<unknown>('POST', '/api/open/forwardRule/edit', req);
   }

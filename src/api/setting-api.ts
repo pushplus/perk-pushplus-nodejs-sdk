@@ -7,6 +7,7 @@ import {
   UserDefaultDetail,
   UserDefaultItem,
   UserDefaultSaveRequest,
+  UserSettings,
 } from '../models';
 import { OpenAbstractApi } from './open-base';
 
@@ -86,14 +87,31 @@ export class SettingApi extends OpenAbstractApi {
   }
 
   /**
-   * 9. 修改插件渠道转发。
+   * 9. 修改微信渠道消息转发。
    *
-   * @param forward 0:否，1:是
+   * @param forward 按位组合：0 关闭，1 浏览器插件，2 App，3 插件+App
    */
   async changeExtensionForward(forward: number): Promise<void> {
     await this.executeOpen<unknown>(
       'GET',
       this.appendQuery('/api/open/setting/extension', { forward }),
+    );
+  }
+
+  /** 10. 获取功能设置。 */
+  getUserSettings(): Promise<UserSettings> {
+    return this.executeOpen<UserSettings>('GET', '/api/open/setting/getUserSettings');
+  }
+
+  /**
+   * 11. 修改消息中是否显示 IP。
+   *
+   * @param showIp 0 隐藏，1 显示
+   */
+  async changeShowIp(showIp: number): Promise<void> {
+    await this.executeOpen<unknown>(
+      'GET',
+      this.appendQuery('/api/open/setting/showIp', { showIp }),
     );
   }
 }

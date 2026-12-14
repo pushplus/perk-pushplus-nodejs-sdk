@@ -17,6 +17,7 @@ import {
   sendRequest,
   batchSendRequest,
   SEND_TYPE_SELF,
+  WebhookType,
 } from '../dist/index.js';
 
 test('resolveConfig 应用默认值', () => {
@@ -726,3 +727,100 @@ test('消息规则列表、测试、模式与触发记录', async () => {
   assert.ok(logDetail.url.includes('logId=9'));
 });
 
+
+/** 开放接口测试用的假 HTTP：getAccessKey 固定成功，其余请求按 handler 返回 data。 */
+function openFakeHttp(handler) {
+  const calls = [];
+  return {
+    calls,
+    http: {
+      async execute({ method, url, headers, body }) {
+        calls.push({ method, url, headers: { ...headers }, body });
+        if (url.endsWith('/api/common/openApi/getAccessKey')) {
+          const n = calls.filter((c) => c.url.endsWith('/getAccessKey')).length;
+          return {
+            statusCode: 200,
+            body: JSON.stringify({ code: 200, msg: 'ok', data: { accessKey: 'AK-' + n, expiresIn: 7200 } }),
+          };
+        }
+        return { statusCode: 200, body: JSON.stringify(handler({ method, url, body }) ?? { code: 200, msg: 'ok' }) };
+      },
+    },
+  };
+}
+
+function openCalls(calls) {
+  return calls.filter((c) => !c.url.endsWith('/getAccessKey'));
+}
+
+test('OpenApi 在 302（AccessKey 失效）后刷新重试', async () => {
+  let n = 0;
+  const { calls, http } = openFakeHttp(() =>
+    ++n === 1 ? { code: 302, msg: '未登录' } : { code: 200, msg: 'ok', data: { openId: 'oid' } },
+  );
+  const client = new PushPlusClient({ token: 'tk-open', secretKey: 'sk', httpRequester: http });
+  const me = await client.user.myInfo();
+  assert.equal(me.openId, 'oid');
+  const myInfoCalls = openCalls(calls);
+  assert.equal(myInfoCalls.length, 2);
+  assert.notEqual(myInfoCalls[0].headers['access-key'], myInfoCalls[1].headers['access-key']);
+});
+
+test('群组修改与上下架使用 topicId', async () => {
+  const { calls, http } = openFakeHttp(() => ({ code: 200, msg: 'ok', data: '修改成功' }));
+  const client = new PushPlusClient({ token: 't', secretKey: 'sk', httpRequester: http });
+  await client.topic.edit({ topicId: 7, topicCode: 'c', topicName: 'n' });
+  await client.topic.setOpen(7, 1);
+  const [edit, isOpen] = openCalls(calls);
+  assert.ok(edit.url.endsWith('/api/open/topic/editTopic'));
+  assert.deepEqual(JSON.parse(edit.body), { topicId: 7, topicCode: 'c', topicName: 'n' });
+  assert.ok(isOpen.url.endsWith('/api/open/topic/isOpen'));
+  assert.deepEqual(JSON.parse(isOpen.body), { topicId: 7, isOpen: 1 });
+});
+
+test('扫码结果查询使用 qrcode 参数', async () => {
+  const { calls, http } = openFakeHttp(() => ({ code: 200, msg: 'ok', data: 1 }));
+  const client = new PushPlusClient({ token: 't', secretKey: 'sk', httpRequester: http });
+  await client.clawBot.getQrcodeStatus('QR1');
+  assert.ok(openCalls(calls)[0].url.endsWith('/api/open/clawBot/getQrcodeStatus?qrcode=QR1'));
+});
+
+test('WebhookType.BARK 为 5', () => {
+  assert.equal(WebhookType.BARK, 5);
+});
+
+test('webhook 删除、公众号详情、删除好友 appId 的路径和参数', async () => {
+  const { calls, http } = openFakeHttp(({ url }) =>
+    url.includes('/mp/detail') ? { code: 200, msg: 'ok', data: { id: 3, qrcodeUrl: 'q' } } : { code: 200, msg: 'ok' },
+  );
+  const client = new PushPlusClient({ token: 't', secretKey: 'sk', httpRequester: http });
+  await client.webhook.delete(9);
+  const mp = await client.channel.mpDetail(3);
+  await client.friend.delete(5);
+  await client.friend.delete(5, 'wxapp');
+  const urls = openCalls(calls).map((c) => [c.method, c.url.replace(/^https?:\/\/[^/]+/, '')]);
+  assert.deepEqual(urls, [
+    ['GET', '/api/open/webhook/delete?webhookId=9'],
+    ['GET', '/api/open/mp/detail?id=3'],
+    ['GET', '/api/open/friend/deleteFriend?friendId=5'],
+    ['GET', '/api/open/friend/deleteFriend?friendId=5&appId=wxapp'],
+  ]);
+  assert.equal(mp.qrcodeUrl, 'q');
+});
+
+test('功能设置：获取设置与修改显示IP', async () => {
+  const { calls, fakeHttp } = openHttp([
+    { match: '/api/open/setting/getUserSettings', data: { defaultChannel: 'wechat', recevieLimit: 1, isSend: 1, showIp: 0, extension: 3 } },
+    { match: '/api/open/setting/showIp', data: null },
+  ]);
+  const client = new PushPlusClient({ token: 't', secretKey: 's', httpRequester: fakeHttp });
+
+  const s = await client.setting.getUserSettings();
+  assert.equal(s.defaultChannel, 'wechat');
+  assert.equal(s.extension, 3);
+
+  await client.setting.changeShowIp(1);
+  const call = calls.find((c) => c.url.includes('/api/open/setting/showIp'));
+  assert.equal(call.method, 'GET');
+  assert.ok(call.url.includes('showIp=1'));
+});

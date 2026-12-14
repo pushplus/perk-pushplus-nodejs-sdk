@@ -30,6 +30,8 @@ export class MessageApi extends AbstractApi {
   /**
    * 发送单条消息。
    *
+   * 消息规则把消息转发到多个渠道时会有多个流水号，以英文逗号拼接返回。
+   *
    * @returns 消息流水号
    */
   async send(request: SendRequest): Promise<string> {
@@ -43,6 +45,8 @@ export class MessageApi extends AbstractApi {
 
   /**
    * 多渠道发送消息。
+   *
+   * 命中消息规则时，结果按规则实际发出的渠道返回，数量和渠道可能与请求不同。
    */
   async batchSend(request: BatchSendRequest): Promise<BatchSendResult[]> {
     const req = this.withDefaultBatchToken(request);

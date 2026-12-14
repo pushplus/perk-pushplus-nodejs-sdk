@@ -97,7 +97,7 @@ export enum WebhookType {
   DING_TALK_BOT = 2,
   FEISHU_BOT = 3,
   SERVER_CHAN = 4,
-  BARK = 50,
+  BARK = 5,
   WORK_WECHAT_APP = 6,
   TENCENT_LIGHT_LINK = 7,
   IFTTT = 8,

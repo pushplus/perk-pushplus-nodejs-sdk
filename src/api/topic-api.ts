@@ -75,6 +75,6 @@ export class TopicApi extends OpenAbstractApi {
    * @param isOpen 1-上架，0-下架
    */
   setOpen(topicId: number, isOpen: number): Promise<string> {
-    return this.executeOpen<string>('POST', '/api/open/topic/isOpen', { topic: topicId, isOpen });
+    return this.executeOpen<string>('POST', '/api/open/topic/isOpen', { topicId, isOpen });
   }
 }

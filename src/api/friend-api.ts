@@ -5,7 +5,7 @@ import { FriendBlacklistItem, FriendItem, FriendQrCode, PageQuery, PageResult } 
 import { OpenAbstractApi } from './open-base';
 
 /**
- * 开放接口 - 好友功能（文档「十. 好友功能接口」）。
+ * 开放接口 - 好友功能（文档「十二. 好友功能接口」）。
  */
 export class FriendApi extends OpenAbstractApi {
   constructor(config: ResolvedPushPlusConfig, http: HttpRequester, mgr: AccessKeyManager) {
@@ -32,11 +32,17 @@ export class FriendApi extends OpenAbstractApi {
     return this.executeOpen<PageResult<FriendItem>>('POST', '/api/open/friend/list', query ?? {});
   }
 
-  /** 3. 删除好友。 */
-  async delete(friendId: number): Promise<void> {
+  /**
+   * 3. 删除好友。
+   *
+   * @param friendId 好友 id（好友列表中的 friendId 字段）
+   * @param appId 微信服务号 appId（好友列表同一条记录的 appId 字段）；好友在自定义服务号下时必须传，
+   *   不传时按 pushplus 默认服务号查找好友关系
+   */
+  async delete(friendId: number, appId?: string): Promise<void> {
     await this.executeOpen<unknown>(
       'GET',
-      this.appendQuery('/api/open/friend/deleteFriend', { friendId }),
+      this.appendQuery('/api/open/friend/deleteFriend', { friendId, appId }),
     );
   }
 

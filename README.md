@@ -6,7 +6,7 @@
 - **三种产物**：CommonJS (`.cjs`) + ESModule (`.js`) + 浏览器 IIFE (`.global.js`)，可通过 npm / `<script>` 直接加载。
 - **完整 TypeScript 类型**：所有请求 / 响应 / 枚举 / 回调全部带类型声明。
 - **全部开放接口**：用户、消息、消息 token、群组、群组用户、好友、webhook、渠道、ClawBot、新消息 ClawBot、QQ 机器人、功能设置、预处理、图片服务（含一键上传到 PushPlus 图床）、push 表单、push 文档、push 表格、消息规则。
-- **AccessKey 自动管理**：缓存 + 过期前自动刷新；`code=401` 自动刷新并重试一次。
+- **AccessKey 自动管理**：缓存 + 过期前自动刷新；AccessKey 失效（`code=302`，兼容 `401`）时自动刷新并重试一次。
 - **本地限流守卫**：命中 `code=900` 后按 token 短路同 token 后续发送，避免被服务端长期封禁。
 - **Builder 链式 API**：与 Java/Python SDK 风格保持一致。
 - **回调解析**：`message_complate` / `add_topic_user` / `add_friend` 三类回调统一类型化解析。
@@ -139,6 +139,8 @@ for (const r of results) {
 
 `channel(...)` 与 `option(...)` 可累计调用，SDK 自动用逗号拼接，与官方文档示例语义一致。
 
+开启了[消息规则](https://www.pushplus.plus/doc/function/rule.html)并命中时，结果按规则实际发出的渠道返回，数量和渠道可能与请求不同，请按每项的 `channel` 处理，不要按请求顺序对位。
+
 ### 4. 开放接口（全量）
 
 > 需要在 PushPlus 后台「开发设置」中：开启开放接口、配置 `secretKey`、把调用方所在公网 IP 加入安全 IP 列表。
@@ -232,8 +234,10 @@ await client.qqBot.setDefault('102xxxxxx');                      // 不传 optio
 await client.qqBot.add({ qqName: '自有机器人私聊', qqCode: 'my-bot-self', sendType: SEND_TYPE_SELF, botAppId: '102xxxxxx' });
 
 // 设置
+const settings = await client.setting.getUserSettings(); // 读取当前各项开关
 await client.setting.changeIsSend(1); // 启用发送
 await client.setting.changeOpenMessageType(0);
+await client.setting.changeShowIp(0); // 消息中隐藏 IP
 
 // 预处理（仅会员）
 const out = await client.pre.test({ content: '...', message: 'hi' });

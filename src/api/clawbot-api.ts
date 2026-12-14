@@ -21,7 +21,7 @@ export class ClawBotApi extends OpenAbstractApi {
   async getQrcodeStatus(qrcode: string): Promise<void> {
     await this.executeOpen<unknown>(
       'GET',
-      this.appendQuery('/api/open/clawBot/getQrcodeStatus', { getQrcodeStatus: qrcode }),
+      this.appendQuery('/api/open/clawBot/getQrcodeStatus', { qrcode }),
     );
   }
 

@@ -5,7 +5,6 @@ import {
   MessageTokenAddRequest,
   MessageTokenEditRequest,
   MessageTokenItem,
-  MessageTokenOption,
   PageQuery,
   PageResult,
 } from '../models';
@@ -38,15 +37,5 @@ export class MessageTokenApi extends OpenAbstractApi {
   delete(id: number): Promise<string> {
     const path = this.appendQuery('/api/open/token/deleteToken', { id });
     return this.executeOpen<string>('DELETE', path);
-  }
-
-  /**
-   * 消息 token 下拉选择列表。
-   *
-   * @param type 0-返回所有；1-返回未配置默认推送渠道的消息 token
-   */
-  selectList(type?: number): Promise<MessageTokenOption[]> {
-    const path = this.appendQuery('/api/open/token/selectTokenList', { type: type ?? 0 });
-    return this.executeOpen<MessageTokenOption[]>('GET', path);
   }
 }

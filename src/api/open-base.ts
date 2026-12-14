@@ -7,12 +7,12 @@ import { AbstractApi, isApiSuccess } from './base';
 
 /**
  * 开放接口基类。会自动在 header 中带上 access-key，
- * 并在收到 401 类业务错误时尝试重试一次（刷新 AccessKey 后重试）。
+ * 并在 AccessKey 失效（code=302/401）时刷新 AccessKey 后重试一次。
  */
 export abstract class OpenAbstractApi extends AbstractApi {
   static readonly HEADER_ACCESS_KEY = 'access-key';
-  /** PushPlus AccessKey 失效相关的业务码（用于触发自动重试）。 */
-  private static readonly CODE_ACCESS_KEY_INVALID = 401;
+  /** AccessKey 缺失或失效时后端返回 302；401 保留兼容。 */
+  private static readonly ACCESS_KEY_INVALID_CODES: ReadonlySet<number> = new Set([302, 401]);
 
   protected readonly accessKeyManager: AccessKeyManager;
 
@@ -27,7 +27,7 @@ export abstract class OpenAbstractApi extends AbstractApi {
   }
 
   /**
-   * 执行带 access-key 的请求；当返回 code=401 时自动刷新 key 并重试一次。
+   * 执行带 access-key 的请求；当返回 code=302/401 时自动刷新 key 并重试一次。
    */
   protected async executeOpen<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers = await this.headersWithAccessKey();
@@ -35,7 +35,7 @@ export abstract class OpenAbstractApi extends AbstractApi {
     if (isApiSuccess(resp)) {
       return resp.data as T;
     }
-    if (resp.code === OpenAbstractApi.CODE_ACCESS_KEY_INVALID) {
+    if (resp.code != null && OpenAbstractApi.ACCESS_KEY_INVALID_CODES.has(resp.code)) {
       this.accessKeyManager.invalidate();
       const retryHeaders = await this.headersWithAccessKey();
       const retry = await this.execute<T>(method, path, retryHeaders, body);
@@ -53,7 +53,7 @@ export abstract class OpenAbstractApi extends AbstractApi {
     );
   }
 
-  /** 以 multipart 上传文件（自动携带 access-key；code=401 时刷新后重试一次）。 */
+  /** 以 multipart 上传文件（自动携带 access-key；code=302/401 时刷新后重试一次）。 */
   protected executeOpenMultipart<T>(path: string, multipart: FileMultipart): Promise<T> {
     return this.executeOpenRaw<T>('POST', path, multipart.body, {
       'Content-Type': multipart.contentType,
@@ -61,7 +61,7 @@ export abstract class OpenAbstractApi extends AbstractApi {
   }
 
   /**
-   * 执行带二进制 body 的开放接口请求；当返回 code=401 时自动刷新 key 并重试一次。
+   * 执行带二进制 body 的开放接口请求；当返回 code=302/401 时自动刷新 key 并重试一次。
    */
   protected async executeOpenRaw<T>(
     method: string,
@@ -74,7 +74,7 @@ export abstract class OpenAbstractApi extends AbstractApi {
     if (isApiSuccess(resp)) {
       return resp.data as T;
     }
-    if (resp.code === OpenAbstractApi.CODE_ACCESS_KEY_INVALID) {
+    if (resp.code != null && OpenAbstractApi.ACCESS_KEY_INVALID_CODES.has(resp.code)) {
       this.accessKeyManager.invalidate();
       const retryHeaders = { ...(await this.headersWithAccessKey()), ...(extraHeaders ?? {}) };
       const retry = await this.executeRaw<T>(method, path, retryHeaders, body);

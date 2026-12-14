@@ -5,7 +5,7 @@ import { PageQuery, PageResult, WebhookItem, WebhookSaveRequest } from '../model
 import { OpenAbstractApi } from './open-base';
 
 /**
- * 开放接口 - webhook 渠道配置（文档「七. 渠道配置接口」 1-4）。
+ * 开放接口 - webhook 渠道配置（文档「七. 渠道配置接口」 1-4、9）。
  */
 export class WebhookApi extends OpenAbstractApi {
   constructor(config: ResolvedPushPlusConfig, http: HttpRequester, mgr: AccessKeyManager) {
@@ -30,5 +30,13 @@ export class WebhookApi extends OpenAbstractApi {
 
   edit(req: WebhookSaveRequest): Promise<string> {
     return this.executeOpen<string>('POST', '/api/open/webhook/edit', req);
+  }
+
+  /** 9. 删除 webhook。 */
+  delete(webhookId: number): Promise<string> {
+    return this.executeOpen<string>(
+      'GET',
+      this.appendQuery('/api/open/webhook/delete', { webhookId }),
+    );
   }
 }
